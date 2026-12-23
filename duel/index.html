@@ -1,0 +1,284 @@
+<!doctype html><html lang="zh-CN"><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>百蛊问道 · 一息对弈</title>
+<style>
+*{box-sizing:border-box;user-select:none}
+body{margin:0;overflow:hidden;background:#08161d;color:#f7ecd3;font:17px "Microsoft YaHei",sans-serif}
+main{width:1440px;height:900px;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(var(--zoom));background:radial-gradient(ellipse at 50% 34%,#467275,#17363f 52%,#0a1c24 77%);overflow:hidden}
+canvas{position:absolute;width:1440px;height:640px;cursor:crosshair;touch-action:none}
+button{font:inherit;color:inherit;cursor:pointer;background:none;padding:0;border:none}
+button:enabled:hover{filter:brightness(1.16)}
+h1,b,strong{font:bold 25px KaiTi,serif}
+.hud{position:absolute;inset:0;pointer-events:none}
+.hud button,.hud .cards{pointer-events:auto}
+.status{position:absolute;top:19px;left:25px;width:270px}
+.status.enemy{left:auto;right:25px;text-align:right}
+.status b{font-size:26px}
+.row{display:flex;justify-content:space-between;align-items:center;margin-top:6px}
+.line{height:7px;border-radius:6px;overflow:hidden;background:#08191d90;margin-top:5px}
+.line i{display:block;height:100%;background:#67d6bd}
+.enemy .line i{margin-left:auto;background:#ee8467}
+.gold{color:#efc883}
+.center{position:absolute;left:50%;transform:translateX(-50%);text-align:center}
+.heading{top:16px}
+.heading b{letter-spacing:4px;font-size:29px}
+.heading div{font-size:17px;color:#ffceae;margin-top:6px}
+.panel{position:absolute;top:469px;width:326px;background:#0b232dd9;border:1px solid #a8bbab55;border-radius:12px;padding:16px 18px;line-height:1.7;font-size:16px;left:25px}
+.panel strong{color:#8bf1d1;font-size:23px}
+.right{left:auto;right:25px;text-align:right}
+.controls{position:absolute;top:631px;left:28px;display:flex;gap:11px}
+.controls button,.secondary{border:1px solid #c0b79a70;border-radius:6px;padding:10px 13px;background:#0b1e25}
+.actions{position:absolute;right:28px;top:624px;display:flex;align-items:center;gap:12px}
+.go{background:linear-gradient(#fbdea3,#ce994c);color:#292013;font:bold 24px KaiTi,serif;box-shadow:inset 0 0 0 3px #654624;border:1px solid #f3dba2;border-radius:9px;padding:14px 28px}
+button:disabled{cursor:default;opacity:.52}
+.cards{display:flex;position:absolute;left:50%;transform:translateX(-50%);align-items:flex-end;justify-content:center}
+.hand{bottom:182px;gap:0}
+.deck{bottom:0;height:184px;width:100%;gap:14px;border-top:2px solid #967c53;background:linear-gradient(#152c33,#08191e);padding:11px 0 13px}
+.card{position:relative;width:171px;height:158px;border:3px solid #bc9662;border-radius:30px 30px 9px 9px;background:linear-gradient(#203d42,#10232b);box-shadow:0 4px 12px #020b0fac,inset 0 0 0 2px #0c1f27;transition:transform .14s}
+.card i{display:block;width:57px;height:57px;background-image:url('art.png');background-size:300% 300%;border-radius:50%;margin:0 auto 4px;border:1px solid #dfc695}
+.card b{display:block;font-size:22px;color:#ffe2a6}
+.card small{display:block;font-size:15px;margin-top:4px;color:#d2e3e2}
+.card em{font-style:normal;font-size:14px;position:absolute;top:9px;left:7px;background:#0c353b;border:1px solid #b59468;border-radius:22px;padding:5px}
+.card span{position:absolute;right:10px;top:15px;color:#72ded4;font-size:14px}
+.hand .card{width:164px;height:190px;margin:0 -3px;border-radius:40px 40px 12px 12px;background:linear-gradient(#ecd6a3,#ffedc7);border:4px solid #a67b3e;box-shadow:0 5px 12px #04151dbb,inset 0 0 0 2px #eed5a3;transform-origin:center bottom;transform:rotate(var(--rot)) translateY(var(--dy))}
+.hand i{height:94px;width:100%;border-radius:35px 35px 0 0;background-size:300% auto;margin:0}
+.hand b{border-block:2px solid #be9855;background:#17373b;padding:4px}
+.hand small{color:#302619;height:42px;line-height:20px;padding:0 6px}
+.hand em{top:3px;left:-5px}
+.card:disabled{filter:grayscale(.67);opacity:.78}
+.card:enabled:hover,.card.active{transform:translateY(-22px) scale(1.08);z-index:5;outline:2px solid #98ffe6;box-shadow:0 0 24px #6dfbd994}
+.card.active{transform:translateY(-26px) scale(1.08)}
+.preview{top:436px;min-width:380px;padding:10px 18px;background:#0b242df5;border:1px solid #cda362;border-radius:8px;pointer-events:auto;z-index:8}
+.preview button{background:#e0bc7e;color:#182e2e;font-weight:bold;padding:6px 12px;border-radius:4px;margin-left:14px}
+.note{position:absolute;top:140px;left:25px;line-height:1.9;font-size:15px;color:#cbe0dc}
+#info{max-width:530px;background:#112d35;color:#eedabb;padding:24px;border:1px solid #c39857;border-radius:14px;line-height:1.7}
+#info::backdrop{background:#06161bbd}
+.hand{bottom:211px}
+.preview{top:397px}
+.panel{top:500px}
+
+.lobby{position:absolute;inset:7% 14%;text-align:center;pointer-events:auto;color:#dae7dd;font-size:20px}
+.lobby h1{font-size:68px;color:#ffe4ad;letter-spacing:12px;margin:20px}
+.lobby label{color:#ace4ce;letter-spacing:5px}.lobby input{font:inherit;width:228px;padding:13px;border:1px solid #c5ad7d;border-radius:7px;background:#0d282e;color:white}
+.kits{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:40px 0}
+.kits button{border-radius:15px;border:1px solid #8db4aa69;background:#102e36cc;text-align:left;padding:26px 20px;font-size:17px;line-height:1.5}
+.kits button.pick{border-color:#ffd58b;box-shadow:inset 0 0 25px #f2ce7222;background:#25504f}
+.kits b{color:#f9dfad;font-size:32px}.kits p{color:#94dcc9;margin:8px 0}
+.panel{top:398px;width:340px;line-height:1.45;max-height:192px;overflow:auto;pointer-events:auto;font-size:16px}
+.panel p{margin:7px 0}.right{width:365px}.controls{top:626px;gap:7px}.secondary{padding:9px 12px}
+.tools{position:absolute;top:590px;right:23px}.actions{top:641px}
+.deck{gap:9px;height:191px;padding:8px 0}.deck .card{height:172px;width:166px}.deck small{height:37px;padding:0 6px;line-height:18px}
+.wear{color:#efcd88;font-size:14px}.toast{top:449px;background:#0a252dc9;border-radius:16px;font-size:16px;padding:5px 22px;white-space:nowrap}
+.hand{bottom:212px}.hand .card{height:176px}.hand i{height:81px}.hand small{display:block}.hand .card span{display:none}
+.status p{font-size:17px;color:#ffc880}.hand .card:enabled:hover{transform:translateY(-10px) scale(1.04)}.card.active{outline:3px solid #64ffcf}
+</style>
+<main><canvas width="2160" height="960"></canvas><div class="hud"></div></main>
+<dialog id="info"></dialog>
+<script>
+const canvas=document.querySelector('canvas'),c=canvas.getContext('2d'),hud=document.querySelector('.hud')
+c.scale(1.5,1.5)
+function fit(){document.documentElement.style.setProperty('--zoom',Math.min(innerWidth/1440,innerHeight/900))}
+onresize=fit
+fit()
+const spots=Array.from({length:7},(_,id)=>{
+ const r=id===6?0:7.35,a=(id-2)*Math.PI/3
+ return {id,x:r*Math.cos(a),z:r*Math.sin(a)}
+})
+function project(p,h=0){
+ const scale=51/(1-p.z*.016)
+ return [720+p.x*scale,274+scale*(p.z*.371-h),scale]
+}
+function unproject(x,y){
+ const z=(y-274)/(51*.371+.016*(y-274))
+ return {x:(x-720)*(1-z*.016)/51,z}
+}
+function path(points,paint,width=0){
+ c.beginPath()
+ for(const [x,y] of points)c.lineTo(x,y)
+ if(width){c.strokeStyle=paint;c.lineWidth=width;c.stroke()}
+ else{c.fillStyle=paint;c.fill()}
+}
+function ring(p,r,color,w=0,h=0){
+ const points=[]
+ for(let i=0;i<=128;i++){
+  const a=i*Math.PI/64
+  points.push(project({x:p.x+r*Math.cos(a),z:p.z+r*Math.sin(a)},h))
+ }
+ path(points,color,w)
+}
+const center={x:0,z:0}
+function disc(x,y,r,color){
+ c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,7);c.fill()
+}
+function tag(p,t,bg,dy){
+ const [x,y]=project(p)
+ c.font='bold 17px Microsoft YaHei';c.textAlign='center'
+ const w=c.measureText(t).width+26
+ c.fillStyle=bg;c.beginPath();c.roundRect(x-w/2,y+dy-21,w,32,8);c.fill()
+ c.fillStyle='#fff8dc';c.fillText(t,x,y+dy+1)
+}
+function pawn(p,red){
+ const [x,y,k]=project(p)
+ const col=red?'#bc453d':'#107366',light=red?'#ff9974':'#56e2c1'
+ ring(p,.73,'#142f3999')
+ ring(p,.78,light,3)
+ c.save();c.translate(x,y);c.scale((red?-1:1)*k/50,k/50)
+ c.lineCap='round'
+ const stroke=(pts,color,w)=>path(pts,color,w)
+ for(let side of [-1,1]){
+  stroke([[side*5,-39],[side*14,-21],[side*16,-4],[side*16+5,-4]],'#152f38',11)
+  stroke([[side*11,-62],[side*22,-50],[side*22+10,-41-11*side]],'#162a35',12)
+  stroke([[side*11,-62],[side*22,-50],[side*22+10,-41-11*side]],col,8)
+ }
+ path([[-14,-66],[-10,-45],[-24,-21],[11,-23],[20,-30],[11,-45],[15,-65]],col)
+ stroke([[-13,-44],[12,-44]],'#ffdc8d',5)
+ stroke([[-12,-66],[-31,-61],[-44,-68]],light,6)
+ const glow=c.createRadialGradient(6,-90,2,0,-81,20)
+ glow.addColorStop(0,light);glow.addColorStop(1,col)
+ disc(0,-83,19,'#132d38');disc(0,-83,17,glow)
+ stroke([[5,-82],[14,-84]],'#fff6c9',4)
+ disc(32,-53,5,'#fff1bc')
+ c.restore()
+ tag(p,red?'对手':'我方',red?'#782e2c':'#075049',y<175?32:-2.15*k-7)
+}
+function cost(){return s.used.includes('轻身')?0:1}
+
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
+let s,enemy,hover,mode='',state,seat,queue=[],draft,tip='',busy=false,chosen='',kit='游刃'
+function legal(p){
+ if(!p||state.locked||state.win||p.id===enemy.id||p.id===s.p.id)return false
+ if(mode==='焦雷土豆蛊')return !s.mines.includes(p.id+1)
+ return !draft.move&&!s.root&&(mode==='疾步蛊'||dist(p,s.p)<7.4)
+}
+function arena(){
+ c.clearRect(0,0,1440,640)
+ ring(center,10.15,'#061b23',0,-.38)
+ ring(center,10.12,'#bba475',0,-.18)
+ ring(center,10.12,'#173841')
+ const floor=c.createLinearGradient(0,100,0,610)
+ floor.addColorStop(0,'#a9c6bb');floor.addColorStop(1,'#639894')
+ ring(center,10,floor)
+ c.save();c.clip()
+ for(let i=-10;i<=10;i++){
+  path([project({x:i,z:-10}),project({x:i,z:10})],'#16484819',1)
+  path([project({x:-10,z:i}),project({x:10,z:i})],'#16484819',1)
+ }
+ for(const radius of [2,2.2,5,8,9.65])ring(center,radius,'#eff4d46b',1.5)
+ for(let i=0;i<72;i++){
+  const a=i*Math.PI/36
+  path([9.65,i%3?9.85:10].map(r=>project({x:r*Math.cos(a),z:r*Math.sin(a)})),'#fff7c9aa',2)
+ }
+ for(const p of spots)for(const q of spots){
+  if(p.id<q.id&&steps(p,q)===1){
+   path([project(p),project(q)],'#173c4399',6)
+   path([project(p),project(q)],'#fff5c0a8',2)
+  }
+ }
+ if(legal(hover))path([project(s.p),project(hover)],'#ffffda',5)
+ for(const p of spots){
+  const risk=s.mines.includes(p.id+1),ok=legal(p)
+  const edge=ok?'#88ffcf':'#d6dbbf'
+  ring(p,1.17,'#153a42')
+  ring(p,1.13,hover===p&&ok?'#ffffda':edge,ok?4:1.5)
+  ring(p,.92,risk?'#a03531':ok?'#096352':'#35545a')
+  if(risk)ring(p,1.35,'#ff5736',4)
+  if(p.id!==enemy.id&&p.id!==s.p.id){
+   const [x,y]=project(p)
+   c.textAlign='center';c.fillStyle='#fffae0';c.font='bold 17px Microsoft YaHei'
+   c.fillText((p.id+1)+(risk?' !':''),x,y+6)
+  }
+ }
+ c.restore()
+ pawn(enemy,true);pawn(s.p,false)
+
+ if(draft.armor)ring(s.p,1,'#fff297',4,.6)
+ if(legal(hover))tag(hover,mode||'移动至 '+(hover.id+1)+' 号位','#12423b',-32)
+}
+function pointer(e){
+ const box=canvas.getBoundingClientRect()
+ const x=(e.clientX-box.left)*1440/box.width,y=(e.clientY-box.top)*640/box.height
+ return spots.find(p=>{const [u,v,k]=project(p);return Math.hypot((u-x)/k,(v-y)/(.46*k))<1.4})||null
+}
+const steps=(x,y)=>dist(x,y)<7.4?1:2,info=document.querySelector('#info')
+const opts={游刃:['焦雷土豆蛊 · 青藤蛊','埋雷占中，再把对方拉进雷区。'],御兽:['驭狼蛊 · 定身蛊','狼群追咬两息，近身定住对手。'],破甲:['螺旋骨枪蛊 · 星念蛊','提前积攒念头，穿盾强攻。'],凌空:['雷翼蛊 · 蓝鸟冰棺蛊','升空避雷，冰鸟延迟追击。'],潜行:['隐鳞蛊 · 地听肉耳草','躲月刃、避狼咬，扫清敌雷。'],固守:['飞骨盾蛊 · 星念蛊','多段挡伤，留念发动杀招。']}
+const btn=(op,text,cl='secondary',dis=false)=>`<button class="${cl}" data-op="${op}" ${dis?'disabled':''}>${text}</button>`
+let roomCode=new URLSearchParams(location.search).get('room')||''
+if(!/^[a-f0-9]{8}$/.test(roomCode))roomCode=''
+function lobby(msg=''){
+hud.innerHTML=`<div class="lobby"><label>百 蛊 问 道　 /　双 人 对 战</label><h1>一息棋境</h1>双方暗排，同息揭招。每人携带五只基础蛊与两只流派蛊。<div class="kits">${Object.entries(opts).map(([k,[g,t]])=>btn('k'+k,'<b>'+k+'</b><p>'+g+'</p>'+t,kit===k?'pick':'')).join('')}</div>
+<div>${btn('create','创建房间','go')}　<input id="code" placeholder="输入八位房间码" maxlength="8" value="${roomCode}"> ${btn('join','加入对局','go')}</div><p>${msg||'同机可用两个独立标签页，或将房间码发给对手。'}</p></div>`
+}
+function popup(title,txt){info.innerHTML='<b>'+title+'</b><p>'+txt+'</p>'+btn('close','返回');info.showModal()}
+async function api(op,data={}){
+ let r=await(await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...seat,op,...data})})).json()
+ if(r.error)throw Error(r.error);return r
+}
+function stat(p,other){
+ const bar=(v,m,color)=>'<div class="line"><i style="background:'+color+';width:'+100*v/m+'%"></i></div>'
+ return `<div class="status ${other?'enemy':''}"><div class="row"><b>${other?'对手':'我方'} · ${p.kit}</b>气血 ${p.hp}/40</div>${bar(p.hp,40,other?'#ff967a':'#64e0bb')}<div class="row">真元 ${p.qi}/36 <span class="gold">念头 ${p.m}　元石 ${p.stones}</span></div>${bar(p.qi,36,'#71bcf4')}<p>${[p.combo?'双月蓄势':'',p.root?'定身':'',p.wolf?'狼群追击':'',p.ice?'冰鸟在途':''].filter(Boolean).join(' · ')}</p></div>`
+}
+function card(n,i){
+ const h=!!state.cards[n], [m,q,max,txt,cat,icon]=h?[state.cards[n][0],0,0,state.cards[n][1],'',state.cards[n][3]]:state.gu[n]
+ const used=draft.used.includes(n),why=used?'已安排':max&&!s.d[n]?'已耗尽':state.locked||state.win?'已锁定':m>s.m||q>s.qi?'资源不足':''
+ return btn('c'+n,`<i style="background-position:${icon%3*50}% ${Math.floor(icon/3)*50}%"></i><em>${m}念</em><span>${q?q+'元':''}</span><b>${n}</b><small>${txt}</small>${h?'':'<div class="wear">'+(max===1?'一次性 × '+s.d[n]:max?'耐久 '+s.d[n]+' / '+max:'杀招 · 月光 + 雷啸')+'</div>'}`,'card'+(mode===n?' active':''),!!why).replace('data-op=',`style="--rot:${(i-1)*10}deg;--dy:${Math.abs(i-1)*13}px" title="${why||txt}" data-op=`)
+}
+function render(){
+ const r=state;if(!r||r.waiting)return
+ s={...draft.p,p:spots[(draft.move||draft.p.pos)-1]};enemy=spots[r.e.pos-1]
+ const stop=r.locked||r.win
+ hud.innerHTML=stat(s,false)+stat(r.e,true)+`<div class="heading center"><b>${r.win||'第 '+r.t+' 息'}</b><div>房间 ${seat.room}　·　你执${r.i?'赤':'青'}　·　${r.win?(r.win==='同归于尽'?r.win:r.win[0]===(r.i?'赤':'青')?'你赢了':'惜败'):r.locked?'已锁定，等待对手':r.other?'对手已锁定':'双方编排中'}</div></div>
+ <div class="panel left"><strong>本息编排</strong><p>${queue.join(' → ')||'点亮边位移动，点卡牌催动'}</p>${btn('undo','撤回','secondary',!queue.length||stop)} ${btn('clear','清空','secondary',!queue.length||stop)}</div>
+ <div class="panel right"><strong>上息战况</strong><p>${r.log[0]||'同时锁定后结算。中心每息回 2 元，外围回 1 元。'}</p></div>
+ <div class="controls">${btn('help','规则')+btn('log','战报')+btn('foe','敌蛊')+btn('exit','离开')}</div>
+ <div class="actions">${r.win?btn('again',r.again?'等待对手':'再战一局','go',r.again):btn('lock',r.locked?'已锁定':queue.length?'锁定本息 ›':'静候一息 ›','go',stop)}</div>
+ <div class="tools">${s.stones||draft.used.includes('汲取元石')?btn('c汲取元石','汲取元石 · 1念','secondary',stop||!s.stones):''} ${btn('c调息','调息 · 2念','secondary',stop)} ${btn('rewind','春秋蝉','secondary',stop||!r.back)} ${s.combo?btn('c散招','散招','secondary',stop):''}</div>
+ <div class="cards hand">${s.hand.map(card).join('')}</div>
+ <div class="cards deck">${[...Object.keys(s.d),'双月回澜'].map(card).join('')}</div>
+ <div class="toast center">${tip||mode&&('请选择空位 · '+mode)||'相距 '+steps(s.p,enemy)+' 格　 /　我方 '+(s.p.id+1)+' 号位　 /　敌方 '+(enemy.id+1)+' 号位'}</div>`
+ arena()
+}
+async function sync(){
+ const r=await api('state')
+ if(r.waiting){if(!state)hud.innerHTML='<div class="lobby"><h1>等候对手</h1>房间码 <b style="user-select:text">'+seat.room+'</b><p>请让对手选择流派，输入房间码。</p>'+btn('exit','返回大厅')+'</div>';state=r;return}
+ let change=!state||state.t!==r.t||state.rev!==r.rev||!!state.locked!==!!r.locked
+ let redraw=change||state.other!==r.other||state.again!==r.again
+ state=r
+ if(change){
+ mode=tip='';hover=null;queue=r.locked||[]
+ draft={p:r.me,used:[],move:0}
+ if(r.locked){draft.used=queue.map(x=>x.split(':')[0]);draft.move=Number(queue.find(x=>/^(走|疾步蛊):/.test(x))?.split(':')[1]||0)}
+ if(info.open)info.close()
+ }
+ if(redraw)render()
+}
+async function preview(list){
+ let a=await api('preview',{t:state.t,rev:state.rev,list})
+ draft=a;queue=list;mode='';tip='';hover=null;render()
+}
+async function run(op){
+ if(busy){if(op!=='poll')setTimeout(()=>run(op),35);return}
+ busy=true
+ try{
+ if(op==='exit'){if(state?.me&&!state.win&&!confirm('离开将失去这个席位。确定离开？'))return;sessionStorage.removeItem('seat');location.href='/';return}
+ if(op==='close'){info.close();return}
+ if(op.startsWith('k')){roomCode=document.querySelector('#code').value.replace(/[^a-f0-9]/g,'');kit=op.slice(1);lobby();return}
+ if(['create','join'].includes(op)){seat=await api(op,{kit,room:document.querySelector('#code').value.toLowerCase().trim()});sessionStorage.seat=JSON.stringify(seat);await sync();return}
+ if(op==='poll'){await sync();return}
+ if(op==='help'){popup('同息斗蛊','点卡或点位排入本息，锁定前可撤回。双方锁定后，先移动、牵引，再结算攻击、杀招和汲取。争位时都不动。红圈是自己埋的雷，只伤对手。<br><br>每息3念，普通移动耗1念。月刃自动瞄准，移动可避开部分伤害。雷啸看最终位置。双月占用月光、雷啸各1耐久，下息少1念；雷啸或截念造成实际伤害可打断，反噬6血。<br><br>护体按实挡磨损，其他蛊出手耗1。汲取消耗1块元石，静止回12元，受伤回4。调息不能移动或进攻，回6元。每人每战一次春秋蝉，锁定前回到前1至3息。第10息起双方每息额外损失1、2、3…血。');return}
+ if(op==='log'){popup('战报',state.log.join('<hr>')||'尚未结算');return}
+ if(op==='foe'){popup('敌方蛊虫',Object.entries(state.e.d).map(([n,d])=>n+'　'+d+'/'+state.gu[n][2]+'　'+state.gu[n][3]).join('<br>'));return}
+ if(op==='rewind'){popup('春秋蝉 · 每战一次','回到所选息的起点，双方当前编排作废。<br><br>'+Array.from({length:state.back},(_,j)=>btn('r'+(j+1),'回第 '+(state.t-j-1)+' 息')).join(' '));return}
+ if(op==='lock'||op==='again'||/^r[123]$/.test(op)){
+ await api(op.startsWith('r')?'rewind':op,{t:state.t,rev:state.rev,list:queue,back:+op[1]});await sync();return}
+ if(op==='clear'||op==='undo')return await preview(op==='clear'?[]:queue.slice(0,-1))
+ let n=op.slice(1)
+ if(n==='疾步蛊'||n==='焦雷土豆蛊'){mode=mode===n?'':n;tip='';render();return}
+ await preview([...queue,n])
+ }catch(e){tip=e.message;if(!seat)lobby(tip);else if(!state||tip.includes('房间不存在')||tip.includes('席位无效')){sessionStorage.removeItem('seat');seat=null;state=null;lobby(tip)}else render()}
+ finally{busy=false}
+}
+document.onclick=e=>{let b=e.target.closest('button');if(b)run(b.dataset.op)}
+canvas.onpointermove=e=>{if(s){hover=pointer(e);arena()}}
+canvas.onclick=e=>{if(!s)return;let p=pointer(e);if(legal(p))run('c'+(mode||'走')+':'+(p.id+1));else{mode='';tip='';render()}}
+seat=JSON.parse(sessionStorage.seat||'null')
+if(seat)run('poll');else lobby()
+setInterval(()=>{if(seat)run('poll')},750)
+</script></html>
