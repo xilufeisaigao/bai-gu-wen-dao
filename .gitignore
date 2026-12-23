@@ -3,3 +3,8 @@
 /文档/
 .env*
 node_modules/
+
+/runtime/
+/SnowDuel/
+.godot/
+
